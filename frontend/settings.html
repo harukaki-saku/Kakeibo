@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kakeibo - 設定</title>
+  <link rel="stylesheet" href="css/style.css?v=0.0.35">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/index.html" class="navbar-brand">Kakeibo</a>
+    <div class="navbar-links">
+      <a href="/index.html">メイン</a>
+      <a href="/balance.html">残高</a>
+      <a href="/budget.html">予実</a>
+      <a href="/chart.html">グラフ</a>
+    </div>
+    <div class="user-menu-container">
+      <button class="user-menu-trigger" id="user-menu-trigger">
+        <span id="user-display-name">ユーザー</span>
+      </button>
+      <div class="user-menu-dropdown" id="user-menu-dropdown" hidden>
+        <a href="/profile.html">プロフィール</a>
+        <a href="/settings.html">設定</a>
+        <a href="/change-password.html">パスワード変更</a>
+        <div style="padding:0.375rem 1rem; border-top:1px solid var(--color-border); font-size:0.7rem; color:var(--color-text-muted);">
+          <span id="app-version"></span>
+        </div>
+        <button class="logout-item" id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Categories -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h2 class="card-title" style="margin-bottom:0">科目（Category）</h2>
+        <button class="btn btn-primary btn-sm" id="add-category-btn">＋ 追加</button>
+      </div>
+      <div id="categories-list"></div>
+    </div>
+
+    <!-- Wallets -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h2 class="card-title" style="margin-bottom:0">財布（Wallet）</h2>
+        <button class="btn btn-primary btn-sm" id="add-wallet-btn">＋ 追加</button>
+      </div>
+      <div id="wallets-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-overlay" class="modal-overlay" hidden>
+    <div class="modal">
+      <h3 class="modal-title" id="modal-title"></h3>
+      <div class="form-group">
+        <label for="modal-name">名前</label>
+        <input type="text" id="modal-name" maxlength="100">
+      </div>
+      <div class="form-group" id="modal-category-type-group" hidden>
+        <label for="modal-category-type">科目の種別</label>
+        <select id="modal-category-type">
+          <option value="expense">支出科目</option>
+          <option value="income">収入科目</option>
+        </select>
+      </div>
+      <div class="form-group" id="modal-icon-group" hidden>
+        <label>アイコン</label>
+        <div class="icon-picker" id="modal-icon-picker"></div>
+        <input type="hidden" id="modal-icon-value">
+        <label style="margin-top:0.5rem; display:block;">色</label>
+        <div class="icon-picker" id="modal-color-picker"></div>
+        <input type="hidden" id="modal-icon-color-value">
+      </div>
+      <div class="form-group" id="modal-balance-group" hidden>
+        <label for="modal-balance">初期残高</label>
+        <input type="number" id="modal-balance" value="0">
+      </div>
+      <div id="modal-error" class="error-message" hidden></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modal-cancel">キャンセル</button>
+        <button class="btn btn-primary" id="modal-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/theme.js?v=0.0.35"></script>
+  <script src="js/version.js?v=0.0.35"></script>
+  <script src="js/config.js?v=0.0.35"></script>
+  <script src="js/config.local.js?v=0.0.35"></script>
+  <script src="js/auth.js?v=0.0.35"></script>
+  <script src="js/api.js?v=0.0.35"></script>
+  <script src="js/icons.js?v=0.0.35"></script>
+  <script src="js/settings.js?v=0.0.35"></script>
+</body>
+</html>

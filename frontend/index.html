@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kakeibo - メイン</title>
+  <link rel="stylesheet" href="css/style.css?v=0.0.35">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <a href="/index.html" class="navbar-brand">Kakeibo</a>
+    <div class="navbar-links">
+      <a href="/index.html" class="active">メイン</a>
+      <a href="/balance.html">残高</a>
+      <a href="/budget.html">予実</a>
+      <a href="/chart.html">グラフ</a>
+    </div>
+    <div class="user-menu-container">
+      <button class="user-menu-trigger" id="user-menu-trigger">
+        <span id="user-display-name">ユーザー</span>
+      </button>
+      <div class="user-menu-dropdown" id="user-menu-dropdown" hidden>
+        <a href="/profile.html">プロフィール</a>
+        <a href="/settings.html">設定</a>
+        <a href="/change-password.html">パスワード変更</a>
+        <div style="padding:0.375rem 1rem; border-top:1px solid var(--color-border); font-size:0.7rem; color:var(--color-text-muted);">
+          <span id="app-version"></span>
+        </div>
+        <button class="logout-item" id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Entry Form -->
+    <div class="card">
+      <!-- Mode Tabs -->
+      <div style="display:flex; gap:0; margin-bottom:1rem; border-bottom:2px solid var(--color-border);">
+        <button class="btn" id="mode-single" style="border:none; border-bottom:2px solid var(--color-primary); margin-bottom:-2px; border-radius:0; color:var(--color-primary); font-weight:600;">通常入力</button>
+        <button class="btn" id="mode-batch" style="border:none; border-bottom:2px solid transparent; margin-bottom:-2px; border-radius:0; color:var(--color-text-muted);">一括入力</button>
+      </div>
+
+      <!-- Single Entry Form -->
+      <div id="single-form-container">
+      <h2 class="card-title" id="form-title">記録する</h2>
+      <form id="entry-form">
+        <!-- Entry Type -->
+        <div class="entry-type-selector">
+          <label><input type="radio" name="entryType" value="expense" checked><span>支出</span></label>
+          <label><input type="radio" name="entryType" value="income"><span>収入</span></label>
+          <label><input type="radio" name="entryType" value="transfer"><span>財布移動</span></label>
+        </div>
+
+        <div class="form-row">
+          <!-- Date -->
+          <div class="form-group">
+            <label for="entry-date">日付</label>
+            <input type="date" id="entry-date" required>
+          </div>
+          <!-- Category (income/expense only) -->
+          <div class="form-group" id="category-group">
+            <label>科目</label>
+            <div id="entry-category" data-custom-select data-name="categoryId"></div>
+          </div>
+        </div>
+
+        <!-- Wallet (normal) -->
+        <div class="form-group" id="wallet-group">
+          <label>財布</label>
+          <div id="entry-wallet" data-custom-select data-name="walletId"></div>
+        </div>
+
+        <!-- Transfer wallets -->
+        <div class="form-row" id="transfer-group" hidden>
+          <div class="form-group">
+            <label>移動元財布</label>
+            <div id="from-wallet" data-custom-select data-name="fromWalletId"></div>
+          </div>
+          <div class="form-group">
+            <label>移動先財布</label>
+            <div id="to-wallet" data-custom-select data-name="toWalletId"></div>
+          </div>
+        </div>
+
+        <!-- Item Name (normal) -->
+        <div class="form-group" id="item-name-group">
+          <label for="entry-item-name">品目名（任意）</label>
+          <input type="text" id="entry-item-name" maxlength="100" placeholder="例: スーパーA">
+        </div>
+
+        <!-- Transport route (shown when 交通費 is selected) -->
+        <div class="form-group" id="transport-route-group" hidden>
+          <label>経路</label>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <div style="flex:1; position:relative;">
+              <input type="text" id="route-from" maxlength="50" placeholder="出発地" autocomplete="off">
+              <div id="route-from-suggest" class="suggest-dropdown" hidden></div>
+            </div>
+            <span style="color:var(--color-text-muted); font-weight:600;">→</span>
+            <div style="flex:1; position:relative;">
+              <input type="text" id="route-to" maxlength="50" placeholder="目的地" autocomplete="off">
+              <div id="route-to-suggest" class="suggest-dropdown" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Amount -->
+        <div class="form-group">
+          <label for="entry-amount">金額</label>
+          <input type="number" id="entry-amount" min="0.01" max="999999999" step="0.01" required>
+        </div>
+
+        <!-- Unit Price × Quantity -->
+        <div class="checkbox-group">
+          <input type="checkbox" id="use-unit-price">
+          <label for="use-unit-price">単価×数量で入力する</label>
+        </div>
+        <div class="form-row" id="unit-price-group" hidden>
+          <div class="form-group">
+            <label for="entry-unit-price">単価</label>
+            <input type="number" id="entry-unit-price" min="0.01" max="999999999" step="0.01">
+          </div>
+          <div class="form-group">
+            <label for="entry-quantity">数量</label>
+            <input type="number" id="entry-quantity" min="1" max="9999" step="1">
+          </div>
+        </div>
+
+        <!-- Memo -->
+        <div class="form-group">
+          <label for="entry-memo">メモ（任意）</label>
+          <input type="text" id="entry-memo" maxlength="200">
+        </div>
+
+        <div id="form-error" class="error-message" hidden></div>
+        <button type="submit" class="btn btn-primary btn-full" id="submit-btn">登録</button>
+        <button type="button" class="btn btn-secondary btn-full" id="cancel-edit-btn" hidden>キャンセル</button>
+      </form>
+      </div>
+
+      <!-- Batch Entry Form -->
+      <div id="batch-form-container" hidden>
+        <h2 class="card-title">一括入力</h2>
+        <div class="form-group">
+          <label for="batch-date">日付</label>
+          <input type="date" id="batch-date">
+        </div>
+        <div class="form-group">
+          <label for="batch-memo-common">メモ（全行共通：お店の名前など）</label>
+          <input type="text" id="batch-memo-common" maxlength="200" placeholder="例: イオン○○店">
+        </div>
+        <div class="table-container">
+          <table id="batch-table" style="font-size:0.8125rem;">
+            <colgroup>
+              <col class="batch-col-type">
+              <col class="batch-col-category">
+              <col class="batch-col-item">
+              <col class="batch-col-amount">
+              <col class="batch-col-wallet">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="batch-col-type">区分</th>
+                <th class="batch-col-category">科目</th>
+                <th class="batch-col-item">品目名</th>
+                <th class="batch-col-amount">金額</th>
+                <th class="batch-col-wallet">財布</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
+          <button type="button" class="btn btn-secondary btn-sm" id="batch-add-row">＋ 行追加</button>
+          <button type="button" class="btn btn-primary" id="batch-submit">一括登録</button>
+        </div>
+        <div id="batch-error" class="error-message" hidden style="margin-top:0.75rem;"></div>
+      </div>
+    </div>
+
+    <!-- Entry List -->
+    <div class="card">
+      <h2 class="card-title" id="list-title">今月の記録</h2>
+
+      <!-- Filters -->
+      <div class="filters">
+        <div id="filter-type" class="filter-select" data-custom-select></div>
+        <div id="filter-category" class="filter-select" data-custom-select></div>
+        <div id="filter-wallet" class="filter-select" data-custom-select></div>
+      </div>
+
+      <div class="table-container">
+        <table id="entries-table">
+          <colgroup>
+            <col class="entry-col-date">
+            <col class="entry-col-type">
+            <col class="entry-col-category">
+            <col class="entry-col-item">
+            <col class="entry-col-amount">
+            <col class="entry-col-wallet">
+            <col class="entry-col-memo">
+            <col class="entry-col-action">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="entry-col-date" data-sort="date">日付</th>
+              <th class="entry-col-type table-col-icon" data-sort="entryType"><span class="table-icon-heading entry-col-heading-text">区分</span></th>
+              <th class="entry-col-category table-col-icon" data-sort="categoryName"><span class="table-icon-heading entry-col-heading-text">科目</span></th>
+              <th class="entry-col-item" data-sort="itemName">品目名</th>
+              <th class="entry-col-amount" data-sort="amount">金額</th>
+              <th class="entry-col-wallet table-col-icon" data-sort="walletName"><span class="table-icon-heading entry-col-heading-text">財布</span></th>
+              <th class="entry-col-memo">メモ</th>
+              <th class="entry-col-action"></th>
+            </tr>
+          </thead>
+          <tbody id="entries-tbody"></tbody>
+        </table>
+      </div>
+      <div id="empty-message" class="empty-message" hidden>今月の記録はありません</div>
+      <div id="list-error" class="error-message" hidden></div>
+    </div>
+  </div>
+
+  <script src="js/theme.js?v=0.0.35"></script>
+  <script src="js/version.js?v=0.0.35"></script>
+  <script src="js/config.js?v=0.0.35"></script>
+  <script src="js/config.local.js?v=0.0.35"></script>
+  <script src="js/auth.js?v=0.0.35"></script>
+  <script src="js/api.js?v=0.0.35"></script>
+  <script src="js/icons.js?v=0.0.35"></script>
+  <script src="js/custom-select.js?v=0.0.35"></script>
+  <script src="js/main.js?v=0.0.35"></script>
+</body>
+</html>

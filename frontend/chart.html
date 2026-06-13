@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kakeibo - グラフ</title>
+  <link rel="stylesheet" href="css/style.css?v=0.0.35">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/index.html" class="navbar-brand">Kakeibo</a>
+    <div class="navbar-links">
+      <a href="/index.html">メイン</a>
+      <a href="/balance.html">残高</a>
+      <a href="/budget.html">予実</a>
+      <a href="/chart.html" class="active">グラフ</a>
+    </div>
+    <div class="user-menu-container">
+      <button class="user-menu-trigger" id="user-menu-trigger">
+        <span id="user-display-name">ユーザー</span>
+      </button>
+      <div class="user-menu-dropdown" id="user-menu-dropdown" hidden>
+        <a href="/profile.html">プロフィール</a>
+        <a href="/settings.html">設定</a>
+        <a href="/change-password.html">パスワード変更</a>
+        <div style="padding:0.375rem 1rem; border-top:1px solid var(--color-border); font-size:0.7rem; color:var(--color-text-muted);">
+          <span id="app-version"></span>
+        </div>
+        <button class="logout-item" id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Month Selector -->
+    <div class="month-selector">
+      <button id="prev-month">◀</button>
+      <span id="current-month"></span>
+      <button id="next-month">▶</button>
+    </div>
+
+    <!-- Charts -->
+    <div class="card">
+      <h2 class="card-title">科目別支出割合</h2>
+      <div style="max-width:320px; margin:0 auto;">
+        <canvas id="pie-chart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">日別支出推移</h2>
+      <canvas id="bar-chart" style="max-height:240px;"></canvas>
+    </div>
+
+    <!-- Detail Table -->
+    <div class="card">
+      <h2 class="card-title">科目別集計</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th>科目</th><th>金額</th><th>割合</th></tr>
+          </thead>
+          <tbody id="category-summary-tbody"></tbody>
+          <tfoot>
+            <tr style="font-weight:700"><td>合計</td><td id="total-expense">-</td><td>100%</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="js/theme.js?v=0.0.35"></script>
+  <script src="js/version.js?v=0.0.35"></script>
+  <script src="js/config.js?v=0.0.35"></script>
+  <script src="js/config.local.js?v=0.0.35"></script>
+  <script src="js/auth.js?v=0.0.35"></script>
+  <script src="js/api.js?v=0.0.35"></script>
+  <script src="js/icons.js?v=0.0.35"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (!(await Auth.requireAuth())) return;
+
+      let currentDate = new Date();
+      let yearMonth = currentDate.toISOString().slice(0, 7);
+      let pieChart = null;
+      let barChart = null;
+
+      updateMonthDisplay();
+      await loadChartData();
+      setupEventListeners();
+
+      function setupEventListeners() {
+        document.getElementById("prev-month").addEventListener("click", () => {
+          currentDate.setMonth(currentDate.getMonth() - 1);
+          yearMonth = currentDate.toISOString().slice(0, 7);
+          updateMonthDisplay();
+          loadChartData();
+        });
+        document.getElementById("next-month").addEventListener("click", () => {
+          currentDate.setMonth(currentDate.getMonth() + 1);
+          yearMonth = currentDate.toISOString().slice(0, 7);
+          updateMonthDisplay();
+          loadChartData();
+        });
+        document.getElementById("logout-btn").addEventListener("click", () => Auth.logout());
+
+        // User menu
+        const trigger = document.getElementById("user-menu-trigger");
+        const dropdown = document.getElementById("user-menu-dropdown");
+        trigger.addEventListener("click", () => { dropdown.hidden = !dropdown.hidden; });
+        document.addEventListener("click", (e) => {
+          if (!trigger.contains(e.target) && !dropdown.contains(e.target)) dropdown.hidden = true;
+        });
+        const token = Auth.getIdToken();
+        if (token) {
+          try {
+            const payload = decodeJwtPayload(token);
+            document.getElementById("user-display-name").textContent = payload.name || payload["cognito:username"] || payload.email || "ユーザー";
+          } catch {}
+        }
+      }
+
+      function updateMonthDisplay() {
+        const [y, m] = yearMonth.split("-");
+        document.getElementById("current-month").textContent = `${y}年${parseInt(m)}月`;
+      }
+
+      async function loadChartData() {
+        try {
+          const data = await Api.get("/entries", { yearMonth });
+          const entries = data.entries || [];
+          renderCharts(entries);
+        } catch {
+          // Error silently
+        }
+      }
+
+      function renderCharts(entries) {
+        // Filter expense entries only
+        const expenses = entries.filter(e => e.entryType === "expense");
+
+        // Aggregate by category
+        const categoryMap = {};
+        expenses.forEach(e => {
+          const name = e.categoryName || "未分類";
+          if (!categoryMap[name]) categoryMap[name] = { amount: 0, color: "" };
+          categoryMap[name].amount += Number(e.amount) || 0;
+          // Use icon color if available
+          if (!categoryMap[name].color) {
+            categoryMap[name].color = DEFAULT_ICON_COLORS[name] || ICON_COLORS[Object.keys(categoryMap).length % ICON_COLORS.length];
+          }
+        });
+
+        const categoryNames = Object.keys(categoryMap).sort((a, b) => categoryMap[b].amount - categoryMap[a].amount);
+        const categoryAmounts = categoryNames.map(n => categoryMap[n].amount);
+        const categoryColors = categoryNames.map(n => categoryMap[n].color);
+        const totalExpense = categoryAmounts.reduce((s, a) => s + a, 0);
+
+        // Pie Chart
+        const pieCtx = document.getElementById("pie-chart").getContext("2d");
+        if (pieChart) pieChart.destroy();
+
+        if (totalExpense === 0) {
+          pieChart = null;
+          document.getElementById("pie-chart").parentElement.innerHTML = '<p class="empty-message">支出データがありません</p>';
+        } else {
+          pieChart = new Chart(pieCtx, {
+            type: "doughnut",
+            data: {
+              labels: categoryNames,
+              datasets: [{
+                data: categoryAmounts,
+                backgroundColor: categoryColors,
+                borderWidth: 2,
+                borderColor: getComputedStyle(document.documentElement).getPropertyValue("--color-white").trim() || "#fff",
+              }],
+            },
+            options: {
+              responsive: true,
+              plugins: {
+                legend: { position: "bottom", labels: { font: { size: 11 }, color: getComputedStyle(document.documentElement).getPropertyValue("--color-text").trim() } },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => {
+                      const pct = totalExpense > 0 ? Math.round(ctx.parsed / totalExpense * 100) : 0;
+                      return `${ctx.label}: ¥${ctx.parsed.toLocaleString()} (${pct}%)`;
+                    }
+                  }
+                }
+              },
+            },
+          });
+        }
+
+        // Bar Chart - daily expense
+        const dailyMap = {};
+        const [year, month] = yearMonth.split("-").map(Number);
+        const daysInMonth = new Date(year, month, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          dailyMap[d] = 0;
+        }
+        expenses.forEach(e => {
+          const day = parseInt(e.date?.split("-")[2]) || 0;
+          if (day > 0) dailyMap[day] += Number(e.amount) || 0;
+        });
+
+        const barCtx = document.getElementById("bar-chart").getContext("2d");
+        if (barChart) barChart.destroy();
+
+        barChart = new Chart(barCtx, {
+          type: "bar",
+          data: {
+            labels: Object.keys(dailyMap).map(d => `${d}日`),
+            datasets: [{
+              label: "支出",
+              data: Object.values(dailyMap),
+              backgroundColor: "rgba(220, 53, 69, 0.6)",
+              borderRadius: 3,
+            }],
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `¥${ctx.parsed.y.toLocaleString()}`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { font: { size: 9 }, color: getComputedStyle(document.documentElement).getPropertyValue("--color-text-muted").trim() } },
+              y: { ticks: { callback: (v) => `¥${v.toLocaleString()}`, font: { size: 10 }, color: getComputedStyle(document.documentElement).getPropertyValue("--color-text-muted").trim() } },
+            },
+          },
+        });
+
+        // Summary Table
+        const tbody = document.getElementById("category-summary-tbody");
+        if (categoryNames.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="empty-message">支出データがありません</td></tr>';
+          document.getElementById("total-expense").textContent = "¥0";
+        } else {
+          tbody.innerHTML = categoryNames.map(name => {
+            const amount = categoryMap[name].amount;
+            const pct = totalExpense > 0 ? Math.round(amount / totalExpense * 100) : 0;
+            return `<tr>
+              <td><span class="icon-inline" style="color:${categoryMap[name].color}">${getIconSvg(DEFAULT_ICONS[name] || "tag")}</span>${name}</td>
+              <td class="amount-expense">¥${amount.toLocaleString()}</td>
+              <td>${pct}%</td>
+            </tr>`;
+          }).join("");
+          document.getElementById("total-expense").textContent = `¥${totalExpense.toLocaleString()}`;
+        }
+      }
+    });
+  </script>
+</body>
+</html>

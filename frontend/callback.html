@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kakeibo - 認証中...</title>
+  <link rel="stylesheet" href="css/style.css?v=0.0.35">
+</head>
+<body>
+  <div class="login-container">
+    <h1 class="login-title">Kakeibo</h1>
+    <p id="status-message">認証処理中...</p>
+    <div id="error-message" class="error-message" hidden></div>
+  </div>
+
+  <script src="js/theme.js?v=0.0.35"></script>
+  <script src="js/config.js?v=0.0.35"></script>
+  <script src="js/config.local.js?v=0.0.35"></script>
+  <script src="js/auth.js?v=0.0.35"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const error = params.get("error");
+
+      if (error) {
+        document.getElementById("status-message").textContent = "";
+        document.getElementById("error-message").textContent = "認証がキャンセルされました";
+        document.getElementById("error-message").hidden = false;
+        setTimeout(() => { window.location.href = "/login.html"; }, 2000);
+        return;
+      }
+
+      if (!code) {
+        window.location.href = "/login.html";
+        return;
+      }
+
+      try {
+        await Auth.exchangeCodeForTokens(code);
+        window.location.href = "/index.html";
+      } catch (err) {
+        document.getElementById("status-message").textContent = "";
+        document.getElementById("error-message").textContent = err.message;
+        document.getElementById("error-message").hidden = false;
+        setTimeout(() => { window.location.href = "/login.html"; }, 3000);
+      }
+    });
+  </script>
+</body>
+</html>

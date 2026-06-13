@@ -1,0 +1,11 @@
+{
+  "app": "python app.py",
+  "context": {
+    "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true,
+    "@aws-cdk/core:stackRelativeExports": true,
+    "google_client_id": "<YOUR_GOOGLE_CLIENT_ID>",
+    "google_client_secret": "<YOUR_GOOGLE_CLIENT_SECRET>",
+    "cloudfront_domain": "<YOUR_CLOUDFRONT_DOMAIN>",
+    "cognito_domain_prefix": "<YOUR_COGNITO_DOMAIN_PREFIX>"
+  }
+}

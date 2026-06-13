@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kakeibo - 予実</title>
+  <link rel="stylesheet" href="css/style.css?v=0.0.35">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/index.html" class="navbar-brand">Kakeibo</a>
+    <div class="navbar-links">
+      <a href="/index.html">メイン</a>
+      <a href="/balance.html">残高</a>
+      <a href="/budget.html" class="active">予実</a>
+      <a href="/chart.html">グラフ</a>
+    </div>
+    <div class="user-menu-container">
+      <button class="user-menu-trigger" id="user-menu-trigger">
+        <span id="user-display-name">ユーザー</span>
+      </button>
+      <div class="user-menu-dropdown" id="user-menu-dropdown" hidden>
+        <a href="/profile.html">プロフィール</a>
+        <a href="/settings.html">設定</a>
+        <a href="/change-password.html">パスワード変更</a>
+        <div style="padding:0.375rem 1rem; border-top:1px solid var(--color-border); font-size:0.7rem; color:var(--color-text-muted);">
+          <span id="app-version"></span>
+        </div>
+        <button class="logout-item" id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Month Selector -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+      <div class="month-selector" style="margin-bottom:0">
+        <button id="prev-month">◀</button>
+        <span id="current-month"></span>
+        <button id="next-month">▶</button>
+      </div>
+      <button id="edit-budget-btn" class="btn btn-primary">予算を編集</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary" id="budget-summary"></div>
+
+    <!-- Expense Category Actuals -->
+    <div class="card">
+      <h2 class="card-title">支出科目別予実</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th class="table-col-icon"><span class="table-icon-heading">科目</span></th><th>予算</th><th>実績</th><th>差額</th><th>達成率</th></tr>
+          </thead>
+          <tbody id="expense-category-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Income Category Actuals -->
+    <div class="card">
+      <h2 class="card-title">収入科目別実績</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th class="table-col-icon"><span class="table-icon-heading">科目</span></th><th>実績</th></tr>
+          </thead>
+          <tbody id="income-category-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Wallet Actuals -->
+    <div class="card">
+      <h2 class="card-title">財布別予実</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th class="table-col-icon"><span class="table-icon-heading">財布</span></th><th>予算</th><th>実績</th><th>差額</th><th>達成率</th></tr>
+          </thead>
+          <tbody id="wallet-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="budget-error" class="error-message" hidden></div>
+  </div>
+
+  <!-- Budget Edit Modal -->
+  <div id="budget-modal" class="modal-overlay" hidden>
+    <div class="modal" style="max-width:600px">
+      <h3 class="modal-title">予算を編集</h3>
+      <div id="budget-edit-form"></div>
+      <div id="budget-edit-error" class="error-message" hidden></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="budget-cancel">キャンセル</button>
+        <button class="btn btn-primary" id="budget-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/theme.js?v=0.0.35"></script>
+  <script src="js/version.js?v=0.0.35"></script>
+  <script src="js/config.js?v=0.0.35"></script>
+  <script src="js/config.local.js?v=0.0.35"></script>
+  <script src="js/auth.js?v=0.0.35"></script>
+  <script src="js/api.js?v=0.0.35"></script>
+  <script src="js/icons.js?v=0.0.35"></script>
+  <script src="js/budget.js?v=0.0.35"></script>
+</body>
+</html>

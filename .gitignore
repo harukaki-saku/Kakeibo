@@ -1,0 +1,43 @@
+# 秘密情報
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# フロントエンドローカル設定（本番値）
+frontend/js/config.local.js
+
+# 依存関係
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# CDK
+infra/cdk/cdk.out/
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Lambda依存（pip install -t . で生成。リポジトリには含めない）
+backend/lambda/jose/
+backend/lambda/cffi/
+backend/lambda/cryptography/
+backend/lambda/ecdsa/
+backend/lambda/pyasn1/
+backend/lambda/pycparser/
+backend/lambda/rsa/
+backend/lambda/six.py
+backend/lambda/bin/
+backend/lambda/_cffi_backend*
+backend/lambda/*.dist-info/
+backend/lambda/*.pyd
+
+# Kiro（ローカル仕様・エージェント設定）
+.kiro/
